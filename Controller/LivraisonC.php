@@ -1,7 +1,5 @@
 <?php
-require_once '../../../Model/Livraison.php';  // Include the Colis model    
-
-require_once '../../../config/config.php';  // Include the config file for database connection
+ // Include the config file for database connection
 
 class LivraisonC {
     private $pdo;
@@ -33,6 +31,22 @@ class LivraisonC {
             ':local' => $livraison->getLocal()
         ]);
     }
+public function afficherLivraisons1($id_client = null) {
+    $sql = "SELECT * FROM livraisons WHERE id_client = :id_client";
+
+
+    $db = config::getConnexion();
+    try {
+        $query = $db->prepare($sql);
+        if ($id_client !== null) {
+            $query->bindParam(':id_client', $id_client, PDO::PARAM_INT);
+        }
+        $query->execute();
+        return $query->fetchAll();
+    } catch (PDOException $e) {
+        die("Error: " . $e->getMessage());
+    }
+}
 
     // Afficher toutes les livraisons
     public function afficherLivraisons() {

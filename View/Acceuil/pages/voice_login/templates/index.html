@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Login</title>
+</head>
+<body>
+    <h1>Voice Login</h1>
+    <button id="recordButton">Start Recording</button>
+    <button id="stopButton" disabled>Stop Recording</button>
+
+    <audio id="audioPlayer" controls></audio>
+
+    <script>
+        let recorder;
+        let audioData = [];
+
+        // Check if the browser supports the MediaRecorder API
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            let audioStream;
+
+            // Start recording
+            document.getElementById('recordButton').addEventListener('click', async () => {
+                try {
+                    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    recorder = new MediaRecorder(audioStream);
+                    recorder.ondataavailable = (event) => {
+                        audioData.push(event.data);
+                    };
+
+                    recorder.onstop = async () => {
+                        const audioBlob = new Blob(audioData, { type: 'audio/wav' });
+                        const audioUrl = URL.createObjectURL(audioBlob);
+                        document.getElementById('audioPlayer').src = audioUrl;
+                        audioData = []; // Reset audio data for future recordings
+
+                        // Send the audio data to the server
+                        const formData = new FormData();
+                        formData.append('audio', audioBlob, 'recorded_audio.wav');
+
+                        const response = await fetch('/login', {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        const result = await response.json();
+                        alert(result.message);
+                    };
+
+                    recorder.start();
+                    document.getElementById('stopButton').disabled = false;
+                    document.getElementById('recordButton').disabled = true;
+                } catch (error) {
+                    console.error("Error starting audio recording:", error);
+                    alert("Error accessing your microphone.");
+                }
+            });
+
+            // Stop recording
+            document.getElementById('stopButton').addEventListener('click', () => {
+                recorder.stop();
+                audioStream.getTracks().forEach(track => track.stop());
+                document.getElementById('stopButton').disabled = true;
+                document.getElementById('recordButton').disabled = false;
+            });
+        } else {
+            alert("Your browser does not support audio recording.");
+        }
+    </script>
+</body>
+</html>

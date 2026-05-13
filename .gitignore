@@ -1,0 +1,51 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+**/serviceAccount.json
+**/firebase.json
+
+# Dependencies
+/vendor/
+**/vendor/
+/PHPMailer-master/
+**/PHPMailer-master/
+
+# Runtime files
+*.log
+*.tmp
+*.cache
+*.pid
+sms_log.txt
+notification.log
+
+# Uploads and generated assets
+/@img/
+/uploads/
+View/Acceuil/pages/voice_login/uploads/
+View/Back_Office/fingerprint/fingerprint_compare/uploads/
+View/Back_Office/fingerprint/fingerprint_compare/db_fingerprints/
+View/Acceuil/entretienRh/uploads/*
+!View/Acceuil/entretienRh/uploads/.gitkeep
+View/Back_Office/entretientRH/uploads/*
+!View/Back_Office/entretientRH/uploads/.gitkeep
+View/Back_Office/fingerprint/fingerprint_images/*
+!View/Back_Office/fingerprint/fingerprint_images/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
+*.spec
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+image/
+Public/docs/

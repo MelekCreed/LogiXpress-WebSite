@@ -1,6 +1,5 @@
 <?php
-require_once '../../../Model/Colis.php';  // Include the Colis model    
-require_once '../../../config/config.php';  // Include the config file for database connection
+
 class ColisC {
 
     public function ajouterColis($colis) {

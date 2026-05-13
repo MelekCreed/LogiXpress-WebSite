@@ -15,7 +15,7 @@ class Livraison {
     private $delegation;
     private $local;
 
-    public function __construct($adresse_livraison, $etat, $montant, $statut_paiement, $mode_paiement, $description, $gouvernement, $delegation, $local,$id_colis) {
+    public function __construct($adresse_livraison, $etat, $montant, $statut_paiement, $mode_paiement, $description, $gouvernement, $delegation, $local,$id_colis,$id_client) {
     
         $this->adresse_livraison = $adresse_livraison;
         $this->etat = $etat;
@@ -27,6 +27,7 @@ class Livraison {
         $this->delegation = $delegation;
         $this->local = $local;
         $this->id_colis = $id_colis;
+        $this->id_client = $id_client;
 
     }
 

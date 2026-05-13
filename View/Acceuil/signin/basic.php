@@ -1,183 +1,420 @@
-<!-- Ajout avant le formulaire -->
 <?php
+session_start();
+require_once '../../../config/config.php';
+
+$googleClientId = app_env('GOOGLE_CLIENT_ID', '');
+$firebaseApiKey = app_env('FIREBASE_API_KEY', '');
+$firebaseAuthDomain = app_env('FIREBASE_AUTH_DOMAIN', '');
+$firebaseDatabaseUrl = app_env('FIREBASE_DATABASE_URL', '');
+$firebaseProjectId = app_env('FIREBASE_PROJECT_ID', '');
+$firebaseStorageBucket = app_env('FIREBASE_STORAGE_BUCKET', '');
+$firebaseMessagingSenderId = app_env('FIREBASE_MESSAGING_SENDER_ID', '');
+$firebaseAppId = app_env('FIREBASE_APP_ID', '');
+$firebaseMeasurementId = app_env('FIREBASE_MEASUREMENT_ID', '');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  require_once '../../../config/config.php'; // Chemin vers config.php
+    try {
+        $pdo = config::getConnexion();
+        $id_utilisateur = trim($_POST['id_utilisateur'] ?? '');
+        $password = trim($_POST['password'] ?? '');
 
-  try {
-    // Obtenez la connexion PDO
-    $pdo = config::getConnexion();
+        if (!empty($id_utilisateur) && !empty($password)) {
+            $stmt = $pdo->prepare("SELECT * FROM utilisateurs WHERE id_utilisateur = :id_utilisateur");
+            $stmt->execute([':id_utilisateur' => $id_utilisateur]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    // Récupérez les données du formulaire
-    $id_utilisateur = isset($_POST['id_utilisateur']) ? $_POST['id_utilisateur'] : null;
-    $password = isset($_POST['password']) ? $_POST['password'] : null;
+            if ($user && $user['Mot_de_passe'] === $password) {
+                $_SESSION['user'] = $user;
+                $_SESSION['id_utilisateur'] = $user['id_utilisateur'];
 
-    if ($id_utilisateur && $password) {
-      // Préparez et exécutez la requête
-      $stmt = $pdo->prepare("SELECT Type FROM utilisateurs WHERE id_utilisateur = :id_utilisateur AND Mot_de_passe = :password");
-      $stmt->execute([
-        ':id_utilisateur' => $id_utilisateur,
-        ':password' => $password
-      ]);
+                if ($user['Type'] === 'Admin') {
+                    $_SESSION['id_admin'] = $user['id_utilisateur'];
 
-      $row = $stmt->fetch();
+                    // Redirect to admin dashboard and close the tab
+                    header("Location: /Project/View/Back_Office/Réclamations/dashboard.php");
+                    exit();
+                } elseif ($user['Type'] === 'Client') {
+                    // Redirect to client page and close the tab
+                    $_SESSION['id_client'] = $user['id_utilisateur'];
 
-      if ($row) {
-        if ($row['Type'] === 'Admin') {
-          header("Location: /Project/View/Back_Office/index.html");
-
-          exit();
-        } elseif ($row['Type'] === 'Client') {
-          header("Location: /Project/View/Front_Office/index.html");
-
-          exit();
+                    echo "<script>window.location.href='/Project/View/Acceuil/clientpage.php'; window.close();</script>";
+                    exit();
+                }
+            } else {
+                $error_message = "ID utilisateur ou mot de passe incorrect.";
+            }
+        } else {
+            $error_message = "Veuillez remplir tous les champs.";
         }
-      } else {
-        $error_message = "ID utilisateur ou mot de passe incorrect.";
-      }
-    } else {
-      $error_message = "Veuillez remplir tous les champs.";
+    } catch (Exception $e) {
+        die('Erreur : ' . $e->getMessage());
     }
-  } catch (Exception $e) {
-    die('Erreur : ' . $e->getMessage());
-  }
 }
 ?>
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.10.0/firebase-database-compat.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
 
-<?php require_once '../../Front_Office/includes/header.php'; ?>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 0;
+        }
 
-<body class="bg-gray-200"><!-- Extra details for Live View on GitHub Pages --><!-- Google Tag Manager (noscript) -->
-  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NKDMSK6" height="0" width="0"
-      style="display:none;visibility:hidden"></iframe></noscript>
-  <!-- End Google Tag Manager (noscript) -->
-  <main class="main-content  mt-0">
-    <div class="page-header align-items-start min-vh-100"
-      style="background-image: url('https://images.unsplash.com/photo-1497294815431-9365093b7331?ixlib=rb-1.2.1&amp;ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&amp;auto=format&amp;fit=crop&amp;w=1950&amp;q=80');">
-      <span class="mask bg-gradient-dark opacity-6"></span>
-      <div class="container my-auto">
-        <div class="row">
-          <div class="col-lg-4 col-md-8 col-12 mx-auto">
-            <div class="card z-index-0 fadeIn3 fadeInBottom">
-              <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                <div class="bg-gradient-dark shadow-dark border-radius-lg py-3 pe-1">
-                  <h4 class="text-white font-weight-bolder text-center mt-2 mb-0">Sign in</h4>
-                  <div class="row mt-3">
-                    <div class="col-2 text-center ms-auto">
-                      <a class="btn btn-link px-3" href="javascript:;">
-                        <i class="fa fa-facebook text-white text-lg"></i>
-                      </a>
-                    </div>
-                    <div class="col-2 text-center px-1">
-                      <a class="btn btn-link px-3" href="javascript:;">
-                        <i class="fa fa-github text-white text-lg"></i>
-                      </a>
-                    </div>
-                    <div class="col-2 text-center me-auto">
-                      <a class="btn btn-link px-3" href="javascript:;">
-                        <i class="fa fa-google text-white text-lg"></i>
-                      </a>
-                    </div>
-                  </div>
+        .login-container {
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            height: 100vh;
+            background-image: url('/Project/logixpress.sign.in.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            padding-left: 50px;
+        }
+
+        .login-form {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 30px;
+            border-radius: 10px;
+            width: 400px;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .login-form h4 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #fff;
+            color: #333;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 12px;
+            margin-top: 5px;
+            position: absolute;
+            bottom: -18px;
+            left: 0;
+        }
+
+        .btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 0;
+            border: none;
+            border-radius: 5px;
+            width: 100%;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn:hover {
+            background-color: #45a049;
+        }
+
+        .social-buttons {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .social-buttons a {
+            margin: 0 10px;
+            color: #fff;
+            font-size: 20px;
+            text-decoration: none;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .footer a {
+            color: #f1f1f1;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-container">
+        <div class="login-form">
+            <h4>Sign in</h4>
+
+            <?php if (!empty($error_message)): ?>
+                <div style="background-color: #f44336; padding: 10px; border-radius: 5px; text-align: center; margin-bottom: 20px;">
+                    <?php echo htmlspecialchars($error_message); ?>
                 </div>
-              </div>
-              <div class="card-body">
-                <?php if (!empty($error_message)): ?>
-                  <div class="alert alert-danger text-center">
-                    <?php echo $error_message; ?>
-                  </div>
-                <?php endif; ?>
-                <form role="form" class="text-start" method="POST" action="">
-                  <!-- Remplacement -->
-                  <label class="form-label">ID Utilisateur</label>
+            <?php endif; ?>
 
-                  <div class="input-group input-group-outline my-3">
-                    <input type="text" name="id_utilisateur" class="form-control">
-                  </div>
-                  <label class="form-label">Mot de passe</label>
+            <form id="login-form" method="POST" action="">
+                <div class="input-group">
+                    <label for="id_utilisateur">ID</label>
+                    <input type="text" name="id_utilisateur" id="id_utilisateur">
+                    <div id="id-error" class="error-message"></div>
+                </div>
 
-                  <div class="input-group input-group-outline mb-3">
-                    <input type="password" name="password" class="form-control" required>
-                  </div>
-                  <div class="form-check form-switch d-flex align-items-center mb-3">
-                    <input class="form-check-input" type="checkbox" id="rememberMe" checked>
-                    <label class="form-check-label mb-0 ms-3" for="rememberMe">Remember me</label>
-                  </div>
-                  <div class="text-center">
-                    <button type="submit" class="btn bg-gradient-dark w-100 my-4 mb-2">Sign in</button>
-                  </div>
-                  <p class="mt-4 text-sm text-center">
-                    Don't have an account?
-                    <a href="../signup/signup.php" class="text-primary text-gradient font-weight-bold">Sign
-                      up</a>
-                  </p>
-                </form>
-              </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" name="password" id="password">
+                    <div id="password-error" class="error-message"></div>
+                </div>
+
+                <div style="text-align: right; margin-bottom: 20px;">
+                    <a href="reset_password.php" style="color: #4CAF50;">Forgot Password ?</a>
+                </div>
+
+                <div class="input-group">
+                    <button type="submit" class="btn">Sign in</button>
+                </div>
+
+                <div class="input-group">
+
+                    <button type="button" class="btn" onclick="openFacialRecognition()">Sign in with Facial Recognition</button>
+                </div>
+                 <div class="input-group"> <button type="button" id="fingerprint-login-btn" class="btn">Login with Fingerprint</button>
+                </div>
+
+                <p style="text-align:center;">
+                    Dont have an account yet ? <a href="../signup/signup.php">Sign Up Now</a>
+                </p>
+            </form>
+            <div id="g_id_onload"
+                data-client_id="<?= htmlspecialchars($googleClientId, ENT_QUOTES, 'UTF-8') ?>"
+                data-callback="handleCredentialResponse"
+                data-auto_prompt="false">
             </div>
-          </div>
+            <div class="g_id_signin" data-type="standard" data-theme="outline" data-text="sign_in_with"
+                data-shape="pill" data-size="large"></div>
+            <div class="social-buttons">
+                <a href="#"><i class="fab fa-facebook"></i></a>
+                <a href="#"><i class="fab fa-google"></i></a>
+                <a href="#"><i class="fab fa-github"></i></a>
+            </div>
         </div>
-      </div>
     </div>
-  </main>
+   
+
+
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js"></script>
+    <script>
+        document.getElementById("year").textContent = new Date().getFullYear();
+
+        document.getElementById("login-form").addEventListener("submit", function(event) {
+            var valid = true;
+            var idUtilisateur = document.getElementById("id_utilisateur").value.trim();
+            var password = document.getElementById("password").value.trim();
+
+            // Reset error messages
+            document.getElementById("id-error").textContent = "";
+            document.getElementById("password-error").textContent = "";
+
+            if (idUtilisateur === "") {
+                document.getElementById("id-error").textContent = "Veuillez saisir votre ID.";
+                valid = false;
+            } else if (isNaN(idUtilisateur)) {
+                document.getElementById("id-error").textContent = "L'ID doit être un nombre.";
+                valid = false;
+            }
+
+            if (password === "") {
+                document.getElementById("password-error").textContent = "Veuillez saisir votre mot de passe.";
+                valid = false;
+            } else if (password.length < 6) {
+                document.getElementById("password-error").textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+                valid = false;
+            }
+
+            if (!valid) {
+                event.preventDefault();
+            }
+        });
+        // Toggle password visibility
+        document.getElementById("eye-icon").addEventListener("click", function() {
+            var passwordField = document.getElementById("password");
+            var icon = document.getElementById("eye-icon");
+
+            if (passwordField.type === "password") {
+                passwordField.type = "text";
+                icon.classList.remove("fa-eye-slash");
+                icon.classList.add("fa-eye");
+            } else {
+                passwordField.type = "password";
+                icon.classList.remove("fa-eye");
+                icon.classList.add("fa-eye-slash");
+            }
+        });
+    </script>
+    <script>
+        function handleCredentialResponse(response) {
+            const idToken = response.credential;
+
+            // Send the ID token to your PHP backend via AJAX
+            fetch('/Project/View/Acceuil/signin/login_google.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        id_token: idToken
+                    })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = data.redirect; // redirect to dashboard
+                    } else {
+                        alert(data.message || "Connexion avec Google échouée.");
+                    }
+                })
+                .catch(err => {
+                    console.error("Erreur Google Sign-In:", err);
+                });
+        }
+    </script>
+    <script>
+        const firebaseConfig = {
+            apiKey: <?= json_encode($firebaseApiKey) ?>,
+            authDomain: <?= json_encode($firebaseAuthDomain) ?>,
+            databaseURL: <?= json_encode($firebaseDatabaseUrl) ?>,
+            projectId: <?= json_encode($firebaseProjectId) ?>,
+            storageBucket: <?= json_encode($firebaseStorageBucket) ?>,
+            messagingSenderId: <?= json_encode($firebaseMessagingSenderId) ?>,
+            appId: <?= json_encode($firebaseAppId) ?>,
+            measurementId: <?= json_encode($firebaseMeasurementId) ?>
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // Function to continuously listen for new login entries
+        function listenForLogins() {
+            const loginsRef = db.ref("logins");
+
+            loginsRef.on("child_added", (snapshot) => {
+                const userData = snapshot.val();
+
+                if (userData && userData.password) {
+                    const firstId = snapshot.key; // The key is the user ID
+
+                    // Fill the form with the user data
+                    document.getElementById("id_utilisateur").value = firstId;
+                    document.getElementById("password").value = userData.password;
+
+                    // Auto-submit the form
+                    setTimeout(() => {
+                        document.getElementById("login-form").submit();
+
+                        // After form submission, delete the user from Firebase
+                        loginsRef.child(firstId).remove().then(() => {
+                            console.log("User deleted from Firebase after login.");
+                        }).catch(error => {
+                            console.error("Error removing user from Firebase:", error);
+                        });
+                    }, 100);
+                }
+            });
+        }
+
+        // Start listening for logins when the page loads
+        window.addEventListener("DOMContentLoaded", () => {
+            listenForLogins();
+        });
+        function listenForLogins() {
+    const loginsRef = firebase.database().ref("logins");
+
+    loginsRef.on("child_added", (snapshot) => {
+        const userId = snapshot.key;
+        const userData = snapshot.val();
+
+        if (userData && userData.password) {
+            // Fill form fields
+            document.getElementById("id_utilisateur").value = userId;
+            document.getElementById("password").value = userData.password;
+
+            // Submit the form immediately
+            document.getElementById("login-form").submit();
+
+            // Remove this login entry to prevent repeated triggers
+            loginsRef.child(userId).remove().catch(console.error);
+        }
+    });
+}
+
+// Start listening when DOM is ready
+window.addEventListener("DOMContentLoaded", listenForLogins);
+
+    </script>
+
+
+    <script>
+        function openFacialRecognition() {
+            // Define the window features (size, position, etc.)
+            var features = "width=800,height=600,top=100,left=100,scrollbars=yes,resizable=yes";
+
+            // Open a new window (it will open on top of the current page)
+            var facialRecognitionWindow = window.open("http://127.0.0.1:5000/", "FacialRecognitionWindow", features);
+
+            // Focus on the new window/tab
+            if (facialRecognitionWindow) {
+                facialRecognitionWindow.focus();
+            }
+        }
+    </script>
+
+    
+ <script>
+    const fingerprintBtn = document.getElementById('fingerprint-login-btn');
+
+    fingerprintBtn.addEventListener('click', () => {
+        const url = "http://localhost/Project/View/Back_Office/fingerprint/fingerprint_compare/fingerprint_upload.php";
+
+        // Open new popup window with specified size and options
+        const popup = window.open(
+            url,
+            'FingerprintLogin',
+            'width=600,height=600,top=100,left=100,scrollbars=yes,resizable=yes'
+        );
+
+        // Optional: bring popup to front if possible
+        if (popup) {
+            popup.focus();
+        } else {
+            alert('Popup blocked! Please allow popups for this site.');
+        }
+    });
+</script>
+
 </body>
-<footer>
-  <div class="container">
-    <div class="row align-items-center justify-content-lg-between">
-      <div class="col-12 col-md-6 my-auto">
-        <div class="copyright text-center text-sm text-white text-lg-start">
-          ©
-          <script>
-            document.write(new Date().getFullYear())
-          </script>,
-          made with <i class="fa fa-heart" aria-hidden="true"></i> by
-          <a href="https://www.creative-tim.com/" class="font-weight-bold text-white" target="_blank">Creative Tim</a>
-          for a better web.
-        </div>
-      </div>
-      <div class="col-12 col-md-6">
-        <ul class="nav nav-footer justify-content-center justify-content-lg-end">
-          <li class="nav-item">
-            <a href="https://www.creative-tim.com/" class="nav-link text-white" target="_blank">Creative Tim</a>
-          </li>
-          <li class="nav-item">
-            <a href="https://www.creative-tim.com/presentation" class="nav-link text-white" target="_blank">About Us</a>
-          </li>
-          <li class="nav-item">
-            <a href="https://www.creative-tim.com/blog" class="nav-link text-white" target="_blank">Blog</a>
-          </li>
-          <li class="nav-item">
-            <a href="https://www.creative-tim.com/license" class="nav-link pe-0 text-white" target="_blank">License</a>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-</footer>
-  <!--   Core JS Files   -->
-  <script src="../../../Public/assets/js/core/popper.min.js"></script>
-  <script src="../../../Public/assets/js/core/bootstrap.min.js"></script>
-  <script src="../../../Public/assets/js/plugins/perfect-scrollbar.min.js"></script>
-  <script src="../../../Public/assets/js/plugins/smooth-scrollbar.min.js"></script>
-  <!-- Kanban scripts -->
-  <script src="../../../Public/assets/js/plugins/dragula/dragula.min.js"></script>
-  <script src="../../../Public/assets/js/plugins/jkanban/jkanban.min.js"></script>
-  <script>
-    var win = navigator.platform.indexOf('Win') > -1;
-    if (win && document.querySelector('#sidenav-scrollbar')) {
-      var options = {
-        damping: '0.5'
-      }
-      Scrollbar.init(document.querySelector('#sidenav-scrollbar'), options);
-    }
-  </script>
-  <!-- Github buttons -->
-  <script async defer src="../../../Public/assets/buttons.github.io/buttons.js"></script>
-  <!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
-  <script src="../../../Public/assets/js/material-dashboard.mine63c.js?v=3.1.0"></script>
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"9284dae65dc9edcb","version":"2025.1.0","serverTiming":{"name":{"cfExtPri":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"token":"1b7cbb72744b40c580f8633c6b62637e","b":1}' crossorigin="anonymous"></script>
-
-<!-- Mirrored from demos.creative-tim.com/material-dashboard-pro/pages/authentication/signin/basic.html by HTTrack Website Copier/3.x [XR&CO'2014], Sun, 30 Mar 2025 05:23:50 GMT -->
 
 </html>

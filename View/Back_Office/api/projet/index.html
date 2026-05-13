@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Face Login Modal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background-color: #f0f2f5;
+    }
+    .video-container {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .btn-face-login {
+      font-size: 1rem;
+      padding: 0.6rem 1.5rem;
+    }
+    #result {
+      font-weight: bold;
+      font-size: 1rem;
+    }
+    video {
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container py-5 text-center">
+  <h1 class="mb-4">Welcome</h1>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#faceLoginModal">
+    Login with Face
+  </button>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="faceLoginModal" tabindex="-1" aria-labelledby="faceLoginLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="faceLoginLabel">🔐 Face Login</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="container text-center">
+          <div class="video-container">
+            <video id="webcam" autoplay playsinline class="border rounded shadow" width="640" height="480"></video>
+          </div>
+
+          <button class="btn btn-success btn-face-login mb-3" onclick="captureAndSend()">Login with Face</button>
+          <p id="result" class="text-info mt-2"></p>
+          <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+  const video = document.getElementById('webcam');
+  const canvas = document.getElementById('canvas');
+  const result = document.getElementById('result');
+
+  function startWebcam() {
+    navigator.mediaDevices.getUserMedia({ video: true })
+      .then(stream => {
+        video.srcObject = stream;
+      })
+      .catch(error => {
+        result.textContent = '❌ Unable to access webcam: ' + error;
+      });
+  }
+
+  function captureAndSend() {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL('image/jpeg');
+
+    fetch('/face_login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: dataUrl })
+    })
+    .then(res => res.json())
+    .then(data => {
+      result.textContent = data.message;
+    })
+    .catch(err => {
+      result.textContent = '❌ Error sending image: ' + err;
+    });
+  }
+
+  // Auto-start webcam when modal is shown
+  document.getElementById('faceLoginModal').addEventListener('shown.bs.modal', function () {
+    startWebcam();
+  });
+</script>
+
+</body>
+</html>

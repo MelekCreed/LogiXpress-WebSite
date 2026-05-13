@@ -1,0 +1,1 @@
+Full-stack logistics platform with delivery tracking, packaging workflows, notifications, and experimental AI-assisted modules built with PHP, MySQL, Firebase, and Python.
