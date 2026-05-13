@@ -6,6 +6,10 @@ This directory contains the README visuals already available in the project plus
 
 - `hero-overview.png`
 - `signin-branding.png`
+- `packaging-chat-assistant.png`
+- `ai-delivery-forecast-dashboard.png`
+- `sms-monitor.png`
+- `courier-tracking-map.png`
 - `packaging-kraft-bag.jfif`
 - `packaging-gift-box.jfif`
 - `packaging-corrugated-box.jfif`
@@ -15,10 +19,9 @@ This directory contains the README visuals already available in the project plus
 
 Drop future screenshots here using these names:
 
-- `dashboard-sms-monitor.png`
-- `courier-tracking-map.png`
-- `delivery-forecast-dashboard.png`
-- `packaging-chat-assistant.png`
 - `admin-user-management.png`
+- `video-chat-module.png`
+- `interview-scheduling.png`
+- `claims-thread-management.png`
 
 These filenames are already aligned with the README structure and can be referenced directly once exported.

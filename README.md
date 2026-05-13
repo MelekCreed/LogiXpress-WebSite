@@ -162,16 +162,24 @@ flowchart LR
 
 ## 📸 Screenshots
 
-| Branding / Entry | Packaging Modules |
+| Branding / Entry | Packaging Assistant |
 |---|---|
-| ![Hero overview](assets/screenshots/hero-overview.png) | ![Kraft bag](assets/screenshots/packaging-kraft-bag.jfif) |
-| ![Signin branding](assets/screenshots/signin-branding.png) | ![Gift box](assets/screenshots/packaging-gift-box.jfif) |
+| ![Hero overview](assets/screenshots/hero-overview.png) | ![Packaging assistant](assets/screenshots/packaging-chat-assistant.png) |
+| ![Signin branding](assets/screenshots/signin-branding.png) | ![Kraft bag](assets/screenshots/packaging-kraft-bag.jfif) |
 
 | Packaging Variants | Packaging Variants |
 |---|---|
 | ![Corrugated box](assets/screenshots/packaging-corrugated-box.jfif) | ![Clothing box](assets/screenshots/packaging-clothing-box.jfif) |
 
-Additional placeholder slots for operational captures are documented in [assets/screenshots/README.md](assets/screenshots/README.md).
+| AI Forecasting Dashboard | Realtime SMS Monitor |
+|---|---|
+| ![AI delivery forecast dashboard](assets/screenshots/ai-delivery-forecast-dashboard.png) | ![SMS monitor](assets/screenshots/sms-monitor.png) |
+
+| Courier Tracking Map | Packaging Premium Variant |
+|---|---|
+| ![Courier tracking map](assets/screenshots/courier-tracking-map.png) | ![Gift box](assets/screenshots/packaging-gift-box.jfif) |
+
+The full screenshot inventory is documented in [assets/screenshots/README.md](assets/screenshots/README.md).
 
 ---
 
@@ -292,7 +300,7 @@ The repository template is provided in [`.env.example`](.env.example).
 - [ ] consolidate auth flows and password handling
 - [ ] add route/service health checks
 - [ ] containerize PHP + MySQL + Python services
-- [ ] add screenshots of SMS monitor, realtime courier tracking, and forecast dashboards
+- [ ] add mobile-first walkthrough captures and short GIF demos
 - [ ] split experimental AI services into dedicated modules or microservices
 
 ---
