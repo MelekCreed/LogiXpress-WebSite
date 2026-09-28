@@ -198,7 +198,7 @@ The full screenshot inventory is documented in [assets/screenshots/README.md](as
 ### 2. Clone and configure
 
 ```bash
-git clone https://github.com/MelekCreed/LogiXpress-WebSite.git
+git clone https://github.com/MoallaMelek/LogiXpress-WebSite.git
 cd LogiXpress-WebSite
 cp .env.example .env
 ```

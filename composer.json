@@ -1,5 +1,5 @@
 {
-    "name": "melekcreed/logixpress-website",
+    "name": "moallamelek/logixpress-website",
     "description": "A full-stack logistics platform combining PHP/MySQL operations, delivery tracking, packaging workflows, notifications, and experimental AI-assisted services.",
     "type": "project",
     "require": {
